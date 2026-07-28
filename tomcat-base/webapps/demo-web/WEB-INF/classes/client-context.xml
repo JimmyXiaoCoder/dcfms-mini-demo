@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 对应真实项目 dcfms-portlet 的 META-INF/spring/web-service.xml 的最小复刻：
+     用 jaxrs:client 声明远程 REST 服务代理，JSF bean 通过 SpringBeanUtil 取用。
+     注意：jaxrs:client 的命名空间是 jaxrs-client，不是 jaxrs（真实项目 web-service.xml 同样如此）。 -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:jaxrs="http://cxf.apache.org/jaxrs-client"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://cxf.apache.org/jaxrs-client http://cxf.apache.org/schemas/jaxrs-client.xsd">
+
+    <bean id="jacksonProvider" class="com.fasterxml.jackson.jakarta.rs.json.JacksonJsonProvider"/>
+
+    <!-- 每次调用打印请求路径/Header/Body（客户端侧，日志在 demo-web 的容器里） -->
+    <bean id="loggingFeature" class="org.apache.cxf.ext.logging.LoggingFeature">
+        <property name="prettyLogging" value="true"/>
+    </bean>
+
+    <bean class="com.example.dcfmsdemo.web.util.SpringBeanUtil"/>
+
+    <!-- 【临时】tomcat-base 实例（8081）用；主 Tomcat（8080）部署时改回 8080 -->
+    <jaxrs:client id="siteService"
+                  address="http://localhost:8081/demo-ws/api/rest/sites/"
+                  serviceClass="com.example.dcfmsdemo.api.service.SiteService">
+        <jaxrs:headers>
+            <entry key="Accept" value="application/json"/>
+        </jaxrs:headers>
+        <jaxrs:providers>
+            <ref bean="jacksonProvider"/>
+        </jaxrs:providers>
+        <jaxrs:features>
+            <ref bean="loggingFeature"/>
+        </jaxrs:features>
+    </jaxrs:client>
+
+    <jaxrs:client id="assetService"
+                  address="http://localhost:8081/demo-ws/api/rest/assets/"
+                  serviceClass="com.example.dcfmsdemo.api.service.AssetService">
+        <jaxrs:headers>
+            <entry key="Accept" value="application/json"/>
+        </jaxrs:headers>
+        <jaxrs:providers>
+            <ref bean="jacksonProvider"/>
+        </jaxrs:providers>
+        <jaxrs:features>
+            <ref bean="loggingFeature"/>
+        </jaxrs:features>
+    </jaxrs:client>
+</beans>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="http://primefaces.org/ui">
+<h:head>
+    <title>DCFMS Mini Demo - Asset</title>
+</h:head>
+<h:body>
+    <h2>Asset Management（最小 demo，对应真实项目 asset/view.xhtml）</h2>
+
+    <p:messages id="msgs" closable="true"/>
+
+    <h:form id="mainForm">
+        <p:panel header="Search">
+            <p:panelGrid columns="4" layout="grid" columnClasses="ui-grid-col-2,ui-grid-col-4,ui-grid-col-2,ui-grid-col-4">
+                <p:outputLabel for="site" value="*Site:"/>
+                <!-- 对应真实项目 search 页的 site 下拉框（按权限过滤后的 site 列表） -->
+                <p:selectOneMenu id="site" value="#{assetViewBean.selectedSiteId}">
+                    <f:selectItems value="#{assetViewBean.siteItems}"/>
+                    <p:ajax event="change" listener="#{assetViewBean.onSiteChange}" update="assetTable"/>
+                </p:selectOneMenu>
+
+                <p:outputLabel for="keyword" value="Keyword:"/>
+                <h:panelGroup>
+                    <p:inputText id="keyword" value="#{assetViewBean.keyword}"/>
+                    <p:commandButton value="Search" actionListener="#{assetViewBean.search}"
+                                     update="assetTable msgs" icon="pi pi-search" style="margin-left:8px"/>
+                </h:panelGroup>
+            </p:panelGrid>
+        </p:panel>
+
+        <p:panel header="Asset List" style="margin-top:10px">
+            <p:commandButton value="New Asset" icon="pi pi-plus"
+                             actionListener="#{assetViewBean.prepareNew}"
+                             update=":createForm" oncomplete="PF('createDlg').show()"
+                             style="margin-bottom:10px"/>
+            <p:dataTable id="assetTable" value="#{assetViewBean.assets}" var="a"
+                         emptyMessage="当前 site 下没有资产">
+                <p:column headerText="ID" width="50">#{a.id}</p:column>
+                <p:column headerText="Local Asset ID">#{a.localAssetId}</p:column>
+                <p:column headerText="Display Name">#{a.displayName}</p:column>
+                <p:column headerText="Category">#{a.category}</p:column>
+                <p:column headerText="Manufacturer">#{a.manufacturer}</p:column>
+                <p:column headerText="Product Type">#{a.productType}</p:column>
+                <p:column headerText="Service Status">#{a.serviceStatus}</p:column>
+                <p:column headerText="" width="70">
+                    <p:commandButton icon="pi pi-trash" title="Delete"
+                                     actionListener="#{assetViewBean.delete(a.id)}"
+                                     update="assetTable msgs"
+                                     onclick="return confirm('确认删除该资产？')"/>
+                </p:column>
+            </p:dataTable>
+        </p:panel>
+    </h:form>
+
+    <!-- 对应真实项目的 create wizard + create_form：五步合并为一个弹窗，字段就是 Step1~Step5 的核心字段 -->
+    <p:dialog id="createDialog" header="New Asset" widgetVar="createDlg" modal="true" width="480">
+        <h:form id="createForm">
+            <p:panelGrid columns="2" layout="grid" columnClasses="ui-grid-col-4,ui-grid-col-8">
+                <p:outputLabel for="localAssetId" value="*Local Asset ID:"/>
+                <p:inputText id="localAssetId" value="#{assetViewBean.newAsset.localAssetId}" required="true"/>
+
+                <p:outputLabel for="displayName" value="Display Name:"/>
+                <p:inputText id="displayName" value="#{assetViewBean.newAsset.displayName}"/>
+
+                <p:outputLabel for="category" value="*Category:"/>
+                <p:inputText id="category" value="#{assetViewBean.newAsset.category}" required="true"/>
+
+                <p:outputLabel for="manufacturer" value="*Manufacturer:"/>
+                <p:inputText id="manufacturer" value="#{assetViewBean.newAsset.manufacturer}" required="true"/>
+
+                <p:outputLabel for="productType" value="*Product Type:"/>
+                <p:inputText id="productType" value="#{assetViewBean.newAsset.productType}" required="true"/>
+
+                <p:outputLabel for="serviceStatus" value="*Service Status:"/>
+                <p:selectOneMenu id="serviceStatus" value="#{assetViewBean.newAsset.serviceStatus}">
+                    <f:selectItem itemLabel="In Service" itemValue="IN_SERVICE"/>
+                    <f:selectItem itemLabel="Out of Service" itemValue="OUT_OF_SERVICE"/>
+                </p:selectOneMenu>
+            </p:panelGrid>
+            <p:commandButton value="Save" actionListener="#{assetViewBean.save}"
+                             update=":mainForm:assetTable :msgs" style="margin-top:10px"
+                             oncomplete="if(!args.validationFailed) PF('createDlg').hide()"/>
+            <p:commandButton value="Close" onclick="PF('createDlg').hide(); return false;" style="margin-top:10px"/>
+        </h:form>
+    </p:dialog>
+</h:body>
+</html>

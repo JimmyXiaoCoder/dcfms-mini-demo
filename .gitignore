@@ -1,0 +1,10 @@
+target/
+*.class
+*.war
+*.jar
+!.mvn/wrapper/*.jar
+.idea/
+*.iml
+.classpath
+.project
+.settings/

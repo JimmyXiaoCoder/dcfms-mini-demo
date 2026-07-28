@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 对应真实项目 dcfms-ws 的 applicationContext.xml：
+     DataSource + EntityManagerFactory + JpaTransactionManager + Spring Data repositories + jaxrs:server -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xmlns:jpa="http://www.springframework.org/schema/data/jpa"
+       xmlns:jaxrs="http://cxf.apache.org/jaxrs"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd
+           http://www.springframework.org/schema/tx https://www.springframework.org/schema/tx/spring-tx.xsd
+           http://www.springframework.org/schema/data/jpa https://www.springframework.org/schema/data/jpa/spring-jpa.xsd
+           http://cxf.apache.org/jaxrs https://cxf.apache.org/schemas/jaxrs.xsd">
+
+    <context:annotation-config/>
+
+    <bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+        <property name="location" value="classpath:jdbc.properties"/>
+    </bean>
+
+    <!-- 最小化：不用连接池 -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="${jdbc.driver}"/>
+        <property name="url" value="${jdbc.url}"/>
+        <property name="username" value="${jdbc.username}"/>
+        <property name="password" value="${jdbc.password}"/>
+    </bean>
+
+    <bean id="entityManagerFactory" class="org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <property name="packagesToScan" value="com.example.dcfmsdemo.api.domain"/>
+        <property name="jpaVendorAdapter">
+            <bean class="org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter"/>
+        </property>
+        <property name="jpaProperties">
+            <props>
+                <prop key="hibernate.hbm2ddl.auto">update</prop>
+                <prop key="hibernate.show_sql">false</prop>
+                <!-- 方言不配置，交给 Hibernate 自动探测 -->
+            </props>
+        </property>
+    </bean>
+
+    <bean id="transactionManager" class="org.springframework.orm.jpa.JpaTransactionManager">
+        <property name="entityManagerFactory" ref="entityManagerFactory"/>
+    </bean>
+    <tx:annotation-driven/>
+
+    <!-- Spring Data JPA 仓储扫描（对应真实项目的 jpa:repositories） -->
+    <jpa:repositories base-package="com.example.dcfmsdemo.ws.repository"/>
+
+    <!-- JSON 序列化 provider，服务端与前端 client 共用同一种 -->
+    <bean id="jacksonProvider" class="com.fasterxml.jackson.jakarta.rs.json.JacksonJsonProvider"/>
+
+    <!-- 每次请求打印路径/Header/Body（对应真实项目的 AssetWSLoggingInInterceptor）。
+         prettyLogging 让 JSON 格式化输出，便于阅读 -->
+    <bean id="loggingFeature" class="org.apache.cxf.ext.logging.LoggingFeature">
+        <property name="prettyLogging" value="true"/>
+    </bean>
+
+    <bean id="siteServiceImpl" class="com.example.dcfmsdemo.ws.service.impl.SiteServiceImpl"/>
+    <bean id="assetServiceImpl" class="com.example.dcfmsdemo.ws.service.impl.AssetServiceImpl"/>
+    <bean id="locationServiceImpl" class="com.example.dcfmsdemo.ws.service.impl.LocationServiceImpl"/>
+    <bean id="dataInitializer" class="com.example.dcfmsdemo.ws.DataInitializer"/>
+
+    <!-- REST 服务端点：每个服务一个 jaxrs:server，address 含完整子路径（与真实项目一致）。
+         完整地址 = /demo-ws/api + address，即 /demo-ws/api/rest/sites/、/demo-ws/api/rest/assets/ -->
+    <jaxrs:server id="siteRestServer" address="/rest/sites">
+        <jaxrs:serviceBeans>
+            <ref bean="siteServiceImpl"/>
+        </jaxrs:serviceBeans>
+        <jaxrs:providers>
+            <ref bean="jacksonProvider"/>
+        </jaxrs:providers>
+        <jaxrs:features>
+            <ref bean="loggingFeature"/>
+        </jaxrs:features>
+    </jaxrs:server>
+
+    <jaxrs:server id="assetRestServer" address="/rest/assets">
+        <jaxrs:serviceBeans>
+            <ref bean="assetServiceImpl"/>
+        </jaxrs:serviceBeans>
+        <jaxrs:providers>
+            <ref bean="jacksonProvider"/>
+        </jaxrs:providers>
+        <jaxrs:features>
+            <ref bean="loggingFeature"/>
+        </jaxrs:features>
+    </jaxrs:server>
+
+    <jaxrs:server id="locationRestServer" address="/rest/locations">
+        <jaxrs:serviceBeans>
+            <ref bean="locationServiceImpl"/>
+        </jaxrs:serviceBeans>
+        <jaxrs:providers>
+            <ref bean="jacksonProvider"/>
+        </jaxrs:providers>
+        <jaxrs:features>
+            <ref bean="loggingFeature"/>
+        </jaxrs:features>
+    </jaxrs:server>
+</beans>
