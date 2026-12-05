@@ -22,7 +22,7 @@
         <maven.compiler.release>21</maven.compiler.release>
 
         <!-- 版本尽量对齐真实项目 nttca-dcfms 的技术栈 -->
-        <spring.version>7.0.7</spring.version>
+        <spring.version>7.0.9</spring.version>
         <spring-data.version>4.0.5</spring-data.version>
         <cxf.version>4.1.7</cxf.version>
         <hibernate.version>7.2.12.Final</hibernate.version>
